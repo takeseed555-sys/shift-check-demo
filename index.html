@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="作業チェック">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>シフト作業チェック 見本</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+</head>
+<body>
+<style>
+/* Layout: 1列のタイムライン。上に固定のシフト帯、下にアラーム帯。片手で親指操作できる大きさ */
+:root{
+  --bg:#eef2f1; --surface:#ffffff; --ink:#15211e; --muted:#5a6a66; --line:#d5dedb;
+  --accent:#0d6b5f; --accent-ink:#ffffff; --accent-soft:#dcefeb;
+  --late:#c0321f; --late-soft:#fbe7e4; --now:#9a6a00; --now-soft:#fff3d6;
+  --done:#2e7a4c; --done-soft:#e3f2e8; --chip:#e7ecea;
+  --f-text:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1715; --surface:#17221f; --ink:#e6eeeb; --muted:#94a6a1; --line:#2a3834;
+  --accent:#3fb3a2; --accent-ink:#06201b; --accent-soft:#173a34;
+  --late:#ff7a66; --late-soft:#3a1d18; --now:#f2c14e; --now-soft:#352a10;
+  --done:#6cc98f; --done-soft:#16301f; --chip:#22302c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1715; --surface:#17221f; --ink:#e6eeeb; --muted:#94a6a1; --line:#2a3834;
+  --accent:#3fb3a2; --accent-ink:#06201b; --accent-soft:#173a34;
+  --late:#ff7a66; --late-soft:#3a1d18; --now:#f2c14e; --now-soft:#352a10;
+  --done:#6cc98f; --done-soft:#16301f; --chip:#22302c; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-text);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 120px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-left,0px)) 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:17px;margin:0;font-weight:700;text-wrap:balance}
+.clock{font-family:var(--f-num);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.shift{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.shift label{font-size:12px;color:var(--muted);letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+input,select,button{font:inherit;color:inherit}
+input[type=time],input[type=text],select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:38px}
+input[type=time]{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn.danger{color:var(--late);border-color:var(--late)}
+.btn.small{min-height:34px;padding:4px 10px;font-size:13px}
+.btn:focus-visible,.check:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:4px;margin-top:10px}
+.tab{flex:1;border:0;background:var(--chip);border-radius:8px;padding:8px;cursor:pointer;font-weight:500}
+.tab[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+.summary{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px;font-size:13px;color:var(--muted)}
+.summary b{font-family:var(--f-num);color:var(--ink);font-size:15px}
+.pill{background:var(--chip);border-radius:999px;padding:3px 10px}
+.pill.late{background:var(--late-soft);color:var(--late)} .pill.late b{color:var(--late)}
+.armbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--now-soft);border:1px solid var(--now);border-radius:12px;padding:10px 12px;margin-top:12px}
+.armbar.on{background:var(--accent-soft);border-color:var(--accent)}
+.armbar p{margin:0;flex:1;min-width:0;font-size:13px}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px 12px}
+.row .t{font-family:var(--f-num);font-weight:700;font-variant-numeric:tabular-nums;font-size:16px}
+.row .t small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
+.row .body{min-width:0}
+.row .name{font-weight:500;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px;font-size:12px;color:var(--muted)}
+.cat{background:var(--chip);border-radius:6px;padding:0 6px;font-size:11px;letter-spacing:.04em;color:var(--ink)}
+.state{font-weight:700}
+.row.now{border-color:var(--now);background:var(--now-soft)} .row.now .state{color:var(--now)}
+.row.late{border-color:var(--late);background:var(--late-soft)} .row.late .state{color:var(--late)}
+.row.done{opacity:.72} .row.done .name{text-decoration:line-through} .row.done .state{color:var(--done)}
+.row.skip{opacity:.5} .row.skip .name{text-decoration:line-through}
+.check{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--surface);cursor:pointer;display:grid;place-items:center;font-size:24px;font-weight:700;color:var(--accent-ink)}
+.row.done .check{background:var(--done);border-color:var(--done)}
+.row.late .check{border-color:var(--late)}
+.linkbtn{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;font-size:12px;cursor:pointer}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:20px;text-align:center;color:var(--muted)}
+#addPanel h2{margin:10px 0 6px}
+#addPanel form.add{padding:10px;gap:8px;background:var(--bg)}
+h2{font-size:14px;margin:18px 0 8px;color:var(--muted);letter-spacing:.04em}
+form.add{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fl input[type=text]{flex:1;min-width:0}
+.days{display:flex;gap:4px;flex-wrap:wrap}
+.days label{position:relative}
+.days input{position:absolute;opacity:0;pointer-events:none}
+.days span{display:grid;place-items:center;width:38px;height:34px;border-radius:8px;background:var(--chip);cursor:pointer;font-size:13px}
+.days input:checked+span{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.days input:focus-visible+span{outline:3px solid var(--accent)}
+.erow{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.erow.paused{opacity:.6}
+.erow .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.note{font-size:12px;color:var(--muted)}
+#alarm{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,var(--late) 30%,transparent);display:flex;align-items:flex-end;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+#alarm .sheet{width:100%;max-width:640px;margin:0 auto;background:var(--surface);border:2px solid var(--late);border-radius:16px;padding:16px;display:grid;gap:10px;max-height:80vh;overflow:auto}
+#alarm h3{margin:0;color:var(--late);font-size:18px}
+#alarm ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#alarm li{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#alarm li span{min-width:0;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;z-index:30}
+@media (prefers-reduced-motion:no-preference){#alarm .sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(20px)}to{transform:none}}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="top">
+      <h1>シフト作業チェック <small style="font-size:12px;font-weight:600;color:var(--muted)">見本</small></h1>
+      <div class="clock" id="clock">--:--</div>
+    </div>
+    <div class="shift">
+      <label for="shiftIn">シフトイン <input type="time" id="shiftIn"></label>
+      <label for="shiftOut">アウト <input type="time" id="shiftOut"></label>
+      <button class="btn small" id="shiftClear" type="button">1日すべて表示</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabToday" aria-selected="true" type="button">今のシフト</button>
+      <button class="tab" role="tab" id="tabEdit" aria-selected="false" type="button">項目の編集・追加</button>
+    </div>
+    <div id="addPanel" hidden>
+      <h2 id="formTitle">項目を追加</h2>
+      <form class="add" id="addForm">
+        <div class="fl">
+          <input type="time" id="fTime" required aria-label="予定時刻">
+          <select id="fCat" aria-label="分類">
+            <option>清掃</option><option>金銭</option><option>廃棄</option><option>点検</option><option>売場</option><option>その他</option>
+          </select>
+          <input type="text" id="fName" required placeholder="作業名（例：トイレ点検）" aria-label="作業名">
+        </div>
+        <div class="days" id="fDays" aria-label="やる曜日"></div>
+        <div class="fl">
+          <button class="btn primary" type="submit" id="fSubmit">追加する</button>
+          <button class="btn" type="button" id="fCancel" hidden>編集をやめる</button>
+        </div>
+      </form>
+    </div>
+  </header>
+
+  <section id="viewToday">
+    <div class="armbar" id="armbar">
+      <p id="armText">アラームは止まっています。シフトに入ったら「待機を開始」を押してください。</p>
+      <button class="btn primary" id="armBtn" type="button">待機を開始</button>
+    </div>
+    <div class="summary" id="summary"></div>
+    <ul class="list" id="todayList"></ul>
+  </section>
+
+  <section id="viewEdit" hidden>
+    <h2 id="editCount">登録している項目</h2>
+    <ul class="list" id="editList"></ul>
+    <h2>初期状態に戻す</h2>
+    <p class="note">見本の16件に戻します。追加・削除した内容とチェックの記録は消えます。</p>
+    <div class="fl" id="resetBox"><button class="btn danger" id="resetBtn" type="button">見本の16件に戻す</button></div>
+  </section>
+</div>
+
+<div id="alarm" hidden role="alertdialog" aria-labelledby="alarmTitle">
+  <div class="sheet">
+    <h3 id="alarmTitle">予定から30分過ぎた作業があります</h3>
+    <ul id="alarmList"></ul>
+    <button class="btn primary" id="alarmStop" type="button">アラームを止める（10分後にもう一度）</button>
+  </div>
+</div>
+
+<script>
+(function(){
+const DOW=["日","月","火","水","木","金","土"];
+const ALL=[0,1,2,3,4,5,6];
+const SEED=[
+ ["0:00","廃棄","チェック24時"],["3:00","売場","納品・検品"],["6:00","売場","朝の品出し（おにぎり・パン）"],
+ ["7:00","清掃","トイレ点検"],["9:00","点検","冷蔵・冷凍の温度点検"],["10:00","売場","前出し（フェイスアップ）"],
+ ["11:00","廃棄","チェック11時"],["12:00","清掃","トイレ点検"],["14:00","売場","雑誌・新聞の入れ替え"],
+ ["15:00","点検","冷蔵・冷凍の温度点検"],["16:00","清掃","店舗周辺 駐車場"],["17:00","売場","夕方の品出し"],
+ ["18:00","清掃","店内ゴミ箱袋交換"],["19:00","清掃","トイレ点検"],["21:00","清掃","コーヒーマシン"],["22:00","清掃","フライヤー"]
+];
+const LATE_MIN=30, SNOOZE_MIN=10, STORE_KEY="shift-checklist-demo-v1";
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,"0");
+const norm=t=>{const [h,m]=t.split(":").map(Number);return pad(h)+":"+pad(m)};
+function seedTasks(){return SEED.map(([t,c,n])=>({id:uid(),time:norm(t),cat:c,name:n,days:ALL.slice(),paused:false}))}
+let S={tasks:seedTasks(),checks:{},skips:{},shift:{in:"",out:""}};
+
+/* ---- 保存：claude.ai の個人用の保存先（使えなければこの端末のブラウザ） ---- */
+let dbDoc=null, saveTimer=null;
+function lsGet(){try{const v=localStorage.getItem(STORE_KEY);return v?JSON.parse(v):null}catch(e){return null}}
+function lsSet(){try{localStorage.setItem(STORE_KEY,JSON.stringify(S))}catch(e){}}
+function valid(o){return o&&Array.isArray(o.tasks)}
+function adopt(o){S={tasks:o.tasks,checks:o.checks||{},skips:o.skips||{},shift:o.shift||{in:"",out:""}}}
+function prune(){const lim=Date.now()-4*864e5;for(const m of [S.checks,S.skips])for(const k in m){const d=new Date(k.split("|")[0]+"T00:00");if(d.getTime()<lim)delete m[k]}}
+function save(){prune();lsSet();if(!dbDoc)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{dbDoc.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},700)}
+const local=lsGet(); if(valid(local))adopt(local);
+(async()=>{try{
+  return; /* 見本は、この端末のブラウザだけに保存する */
+  const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+  if(!db||!user)return;
+  const id=await user.id(); if(!id)return;
+  const ref=db.doc("data/users/"+id+"/state");
+  const snap=await ref.get();
+  dbDoc=ref;
+  if(snap.exists&&valid(snap.data()))adopt(JSON.parse(JSON.stringify(snap.data())));
+  else save();
+  lsSet();renderAll();
+}catch(e){}})();
+
+/* ---- 時刻の計算 ---- */
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function atTime(base,hm){const [h,m]=hm.split(":").map(Number);const d=new Date(base);d.setHours(h,m,0,0);return d}
+function dayStart(d){const x=new Date(d);x.setHours(0,0,0,0);return x}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function windowFor(now){
+  if(!S.shift.in||!S.shift.out){const s=dayStart(now);return{start:s,end:addDays(s,1),all:true}}
+  const today=dayStart(now);let best=null;
+  for(const base of [addDays(today,-1),today,addDays(today,1)]){
+    const s=atTime(base,S.shift.in);let e=atTime(base,S.shift.out);if(e<=s)e=addDays(e,1);
+    if(now>=s-3*36e5&&now<e.getTime()+LATE_MIN*6e4+36e5)best={start:s,end:e};
+  }
+  if(!best){for(const base of [today,addDays(today,1)]){const s=atTime(base,S.shift.in);if(s>now){let e=atTime(base,S.shift.out);if(e<=s)e=addDays(e,1);best={start:s,end:e};break}}}
+  return best;
+}
+function occurrences(now){
+  const w=windowFor(now);const out=[];
+  for(let d=dayStart(w.start);d<w.end;d=addDays(d,1)){
+    for(const t of S.tasks){
+      if(t.paused||!t.days.includes(d.getDay()))continue;
+      const dt=atTime(d,t.time);
+      if(dt>=w.start&&dt<w.end)out.push({key:ymd(d)+"|"+t.id,dt,task:t});
+    }
+  }
+  out.sort((a,b)=>a.dt-b.dt||a.task.cat.localeCompare(b.task.cat));
+  return {w,list:out};
+}
+function status(o,now){
+  if(S.checks[o.key])return"done"; if(S.skips[o.key])return"skip";
+  const diff=(now-o.dt)/6e4;
+  if(diff>=LATE_MIN)return"late"; if(diff>=0)return"now"; return"todo";
+}
+const fmt=d=>d.getHours()+":"+pad(d.getMinutes());
+const nameLabel=o=>{
+  if(o.task.cat!=="廃棄")return o.task.name;
+  const m=o.task.name.match(/([0-9０-９]+)時/);
+  const h=m?Number(m[1].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))):null;
+  const d=h===24&&o.dt.getHours()<12?addDays(o.dt,-1):o.dt;
+  const md="("+(d.getMonth()+1)+"/"+d.getDate()+")";
+  return m?o.task.name.replace(m[0],md+m[0]):o.task.name+md;
+};
+
+/* ---- 今のシフト画面 ---- */
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function renderToday(){
+  const now=new Date();const {w,list}=occurrences(now);
+  const ul=$("todayList");ul.replaceChildren();
+  let done=0,late=0,rest=0;
+  if(!list.length){ul.append(el("li","empty","このシフトの時間帯に入っている作業はありません。シフトの時刻か「項目の編集」を確かめてください。"))}
+  for(const o of list){
+    const st=status(o,now);
+    if(st==="done")done++;else if(st==="late")late++;else if(st!=="skip")rest++;
+    const li=el("li","row "+st);
+    const t=el("div","t",fmt(o.dt));
+    if(o.dt.getDate()!==w.start.getDate())t.append(el("small",null,(o.dt.getMonth()+1)+"/"+o.dt.getDate()+"("+DOW[o.dt.getDay()]+")"));
+    const body=el("div","body");body.append(el("div","name",nameLabel(o)));
+    const meta=el("div","meta");meta.append(el("span","cat",o.task.cat));
+    const label={done:"済 "+(S.checks[o.key]?fmt(new Date(S.checks[o.key])):""),skip:"今日はなし",late:"遅れ "+Math.floor((now-o.dt)/6e4)+"分",now:"今やる",todo:""}[st];
+    if(label)meta.append(el("span","state",label));
+    if(st!=="done"){const sk=el("button","linkbtn",st==="skip"?"やる予定に戻す":"今日はなし");sk.type="button";sk.onclick=()=>{if(S.skips[o.key])delete S.skips[o.key];else S.skips[o.key]=1;save();renderToday()};meta.append(sk)}
+    body.append(meta);
+    const cb=el("button","check",st==="done"?"✓":"");cb.type="button";cb.setAttribute("aria-label",(st==="done"?"済を取り消す：":"済にする：")+o.task.name);
+    cb.onclick=()=>{toggle(o.key)};
+    li.append(t,body,cb);ul.append(li);
+  }
+  const sm=$("summary");sm.replaceChildren();
+  const rng=w.all?"今日 0:00〜24:00（1日すべて）":fmt(w.start)+"〜"+fmt(w.end)+" のシフト";
+  sm.append(el("span","pill",rng));
+  const p1=el("span","pill");p1.append("済 ",el("b",null,done+" / "+(list.length-Object.keys(S.skips).filter(k=>list.some(o=>o.key===k)).length)));sm.append(p1);
+  if(late){const p2=el("span","pill late");p2.append("遅れ ",el("b",null,String(late)));sm.append(p2)}
+}
+function toggle(key){if(S.checks[key])delete S.checks[key];else{S.checks[key]=Date.now();delete S.skips[key]}save();renderToday();checkAlarm()}
+
+/* ---- 項目の編集画面 ---- */
+let editingId=null;
+function buildDays(sel){const box=$("fDays");box.replaceChildren();DOW.forEach((d,i)=>{const l=el("label");const c=el("input");c.type="checkbox";c.value=i;c.id="fDay"+i;c.checked=sel.includes(i);l.append(c,el("span",null,d));box.append(l)})}
+function daysText(days){if(days.length===7)return"毎日";return days.slice().sort().map(i=>DOW[i]).join("・")+"のみ"}
+function renderEdit(){
+  const ul=$("editList");ul.replaceChildren();
+  const ts=S.tasks.slice().sort((a,b)=>a.time.localeCompare(b.time));
+  $("editCount").textContent="登録している項目（"+ts.length+"件）";
+  for(const t of ts){
+    const li=el("li","erow"+(t.paused?" paused":""));
+    li.append(el("div","t",t.time.replace(/^0(\d)/,"$1")));
+    const b=el("div","body");b.append(el("div","name",t.name));
+    const m=el("div","meta");m.append(el("span","cat",t.cat),el("span",null,daysText(t.days)));if(t.paused)m.append(el("span","state","一時停止中"));b.append(m);li.append(b);
+    const a=el("div","acts");
+    const pb=el("button","btn small",t.paused?"再開する":"一時停止");pb.type="button";pb.onclick=()=>{t.paused=!t.paused;save();renderAll()};
+    const eb=el("button","btn small","編集");eb.type="button";eb.onclick=()=>startEdit(t);
+    const db=el("button","btn small danger","削除");db.type="button";
+    db.onclick=()=>{a.replaceChildren(el("span","note","「"+t.name+"」を削除しますか？"));const y=el("button","btn small danger","削除する");y.type="button";y.onclick=()=>{S.tasks=S.tasks.filter(x=>x.id!==t.id);save();renderAll();toast("削除しました")};const n=el("button","btn small","やめる");n.type="button";n.onclick=renderEdit;a.append(y,n)};
+    a.append(pb,eb,db);li.append(a);ul.append(li);
+  }
+}
+function startEdit(t){editingId=t.id;$("fTime").value=t.time;$("fCat").value=t.cat;$("fName").value=t.name;buildDays(t.days);$("fSubmit").textContent="変更を保存";$("fCancel").hidden=false;$("formTitle").textContent="項目を編集中";$("fName").focus()}
+function resetForm(){editingId=null;$("addForm").reset();buildDays(ALL);$("fSubmit").textContent="追加する";$("fCancel").hidden=true;$("formTitle").textContent="項目を追加"}
+$("addForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const days=[...$("fDays").querySelectorAll("input:checked")].map(i=>+i.value);
+  if(!days.length){toast("やる曜日を1つ以上選んでください");return}
+  const v={time:norm($("fTime").value),cat:$("fCat").value,name:$("fName").value.trim(),days};
+  if(!v.name)return;
+  if(editingId){Object.assign(S.tasks.find(t=>t.id===editingId),v);toast("変更しました")}
+  else{S.tasks.push({id:uid(),paused:false,...v});toast("追加しました")}
+  save();resetForm();renderAll();
+});
+$("fCancel").onclick=resetForm;
+const resetBtnRef=$("resetBtn");
+function restoreReset(){$("resetBox").replaceChildren(resetBtnRef)}
+resetBtnRef.onclick=()=>{const box=$("resetBox");box.replaceChildren(el("span","note","本当に見本の16件に戻しますか？"));const y=el("button","btn danger","戻す");y.type="button";y.onclick=()=>{S.tasks=seedTasks();S.checks={};S.skips={};save();restoreReset();renderAll();toast("見本の16件に戻しました")};const n=el("button","btn","やめる");n.type="button";n.onclick=restoreReset;box.append(y,n)};
+
+/* ---- シフト時刻・タブ ---- */
+$("shiftIn").value=S.shift.in;$("shiftOut").value=S.shift.out;
+$("shiftIn").onchange=()=>{S.shift.in=$("shiftIn").value;save();renderToday()};
+$("shiftOut").onchange=()=>{S.shift.out=$("shiftOut").value;save();renderToday()};
+$("shiftClear").onclick=()=>{S.shift={in:"",out:""};$("shiftIn").value="";$("shiftOut").value="";save();renderToday()};
+function tab(which){$("tabToday").setAttribute("aria-selected",which==="today");$("tabEdit").setAttribute("aria-selected",which==="edit");$("viewToday").hidden=which!=="today";$("viewEdit").hidden=which!=="edit";$("addPanel").hidden=which!=="edit";window.scrollTo(0,0)}
+$("tabToday").onclick=()=>tab("today");$("tabEdit").onclick=()=>tab("edit");
+
+/* ---- アラーム ---- */
+let armed=false,ac=null,wake=null,ringing=false,beepTimer=null;const nextRing={};
+async function keepAwake(){try{if(navigator.wakeLock&&document.visibilityState==="visible")wake=await navigator.wakeLock.request("screen")}catch(e){wake=null}}
+document.addEventListener("visibilitychange",()=>{if(armed&&document.visibilityState==="visible"){keepAwake();checkAlarm()}});
+$("armBtn").onclick=async()=>{
+  if(armed){armed=false;stopSound();try{wake&&wake.release()}catch(e){}wake=null;updateArm();return}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();beep(0.15)}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}
+  try{if("Notification" in window&&Notification.permission==="default")await Notification.requestPermission()}catch(e){}
+  armed=true;await keepAwake();updateArm();checkAlarm();
+};
+function updateArm(){
+  $("armbar").classList.toggle("on",armed);
+  $("armBtn").textContent=armed?"待機をやめる":"待機を開始";
+  $("armBtn").className="btn "+(armed?"":"primary");
+  $("armText").textContent=armed?"待機中です。この画面を開いたままにしてください（画面は消えないようにしています）。":"アラームは止まっています。シフトに入ったら「待機を開始」を押してください。";
+}
+function beep(len){if(!ac)return;const t=ac.currentTime;[0,0.25].forEach(off=>{const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=1046;g.gain.setValueAtTime(0.0001,t+off);g.gain.exponentialRampToValueAtTime(0.35,t+off+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+off+len);o.connect(g).connect(ac.destination);o.start(t+off);o.stop(t+off+len+0.05)})}
+function startSound(){if(beepTimer)return;const f=()=>{beep(0.18);try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}};f();beepTimer=setInterval(f,1600)}
+function stopSound(){clearInterval(beepTimer);beepTimer=null;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
+function overdue(now){return occurrences(now).list.filter(o=>status(o,now)==="late")}
+function checkAlarm(){
+  const now=new Date();const od=overdue(now);
+  const due=od.filter(o=>(nextRing[o.key]||0)<=now.getTime());
+  if(!od.length){closeAlarm();return}
+  if(ringing){fillAlarm(od);return}
+  if(!due.length)return;
+  ringing=true;fillAlarm(od);$("alarm").hidden=false;
+  if(armed)startSound();
+  try{if(armed&&"Notification" in window&&Notification.permission==="granted")new Notification("作業が30分遅れています",{body:due.map(o=>fmt(o.dt)+" "+o.task.name).join("\n"),tag:"shift-late",renotify:true})}catch(e){}
+}
+function fillAlarm(od){const ul=$("alarmList");ul.replaceChildren();for(const o of od){const li=el("li");li.append(el("span",null,fmt(o.dt)+"　【"+o.task.cat+"】"+nameLabel(o)));const b=el("button","btn small primary","済にする");b.type="button";b.onclick=()=>toggle(o.key);li.append(b);ul.append(li)}}
+function closeAlarm(){ringing=false;stopSound();$("alarm").hidden=true}
+$("alarmStop").onclick=()=>{const now=Date.now();for(const o of overdue(new Date()))nextRing[o.key]=now+SNOOZE_MIN*6e4;closeAlarm()};
+
+/* ---- 共通 ---- */
+let toastT;function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=el("div","toast",m);t.setAttribute("role","status");document.body.append(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2200)}
+function renderAll(){$("shiftIn").value=S.shift.in;$("shiftOut").value=S.shift.out;renderToday();renderEdit()}
+function tick(){const n=new Date();$("clock").textContent=n.getHours()+":"+pad(n.getMinutes());}
+buildDays(ALL);renderAll();tick();
+let lastMin=new Date().getMinutes();
+setInterval(()=>{tick();const m=new Date().getMinutes();if(m!==lastMin){lastMin=m;renderToday()}checkAlarm()},10000);
+})();
+</script>
+
+</body>
+</html>
